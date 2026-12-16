@@ -727,6 +727,42 @@
   filter: none;
 }
 
+/* Edit Todo Button */
+.todo-item .edit-btn {
+  padding: 8px 13px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 8px;
+  background: rgba(139, 92, 246, 0.15);
+  color: #c4b5fd;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.todo-item .edit-btn:hover {
+  background: rgba(139, 92, 246, 0.3);
+  border-color: #a78bfa;
+}
+
+/* Cancel Edit Button */
+.todo-form .cancel-edit-btn {
+  min-width: auto;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.todo-form .cancel-edit-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.todo-form .cancel-edit-btn[hidden] {
+  display: none;
+}
+
 /* ========================================
    7. RESPONSIVE DESIGN
 ======================================== */

@@ -24,9 +24,34 @@ const logoutBtn = document.getElementById("logoutBtn");
 const todoForm = document.getElementById("todoForm");
 const todoInput = document.getElementById("todoInput");
 const todoList = document.getElementById("todoList");
+const addTodoBtn = document.getElementById("addTodoBtn");
+
 const totalCount = document.getElementById("totalCount");
 const completedCount = document.getElementById("completedCount");
 const pendingCount = document.getElementById("pendingCount");
+
+// Edit state
+let editingTodoId = null;
+
+// Create Cancel button dynamically
+const cancelEditBtn = document.createElement("button");
+cancelEditBtn.type = "button";
+cancelEditBtn.className = "cancel-edit-btn";
+cancelEditBtn.textContent = "Cancel";
+cancelEditBtn.hidden = true;
+
+if (todoForm) {
+  todoForm.appendChild(cancelEditBtn);
+}
+
+// Reset edit mode
+function resetEditMode() {
+  editingTodoId = null;
+  todoInput.value = "";
+
+  addTodoBtn.innerHTML = "<span>+</span> Add";
+  cancelEditBtn.hidden = true;
+}
 
 // Authentication check
 onAuthStateChanged(auth, (user) => {
@@ -59,14 +84,14 @@ if (logoutBtn) {
   });
 }
 
-// Add Todo
+// Add or Update Todo
 if (todoForm) {
   todoForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const todoText = todoInput.value.trim();
 
-    if (todoText === "") return;
+    if (!todoText) return;
 
     const user = auth.currentUser;
 
@@ -76,19 +101,33 @@ if (todoForm) {
     }
 
     try {
-      await addDoc(collection(db, "users", user.uid, "todos"), {
-        title: todoText,
-        completed: false,
-        createdAt: serverTimestamp(),
-      });
+      if (editingTodoId) {
+        // Update existing Todo
+        await updateDoc(doc(db, "users", user.uid, "todos", editingTodoId), {
+          title: todoText,
+        });
+
+        resetEditMode();
+      } else {
+        // Add new Todo
+        await addDoc(collection(db, "users", user.uid, "todos"), {
+          title: todoText,
+          completed: false,
+          createdAt: serverTimestamp(),
+        });
+
+        todoInput.value = "";
+      }
 
       await loadTodos(user.uid);
-      todoInput.value = "";
     } catch (error) {
       console.error("Todo save error:", error);
     }
   });
 }
+
+// Cancel editing
+cancelEditBtn.addEventListener("click", resetEditMode);
 
 // Load Todos
 async function loadTodos(userId) {
@@ -110,6 +149,7 @@ async function loadTodos(userId) {
       totalCount.textContent = 0;
       completedCount.textContent = 0;
       pendingCount.textContent = 0;
+
       return;
     }
 
@@ -121,6 +161,7 @@ async function loadTodos(userId) {
       const todoData = todo.data();
       const todoId = todo.id;
 
+      // Todo checkbox
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = todoData.completed;
@@ -141,21 +182,48 @@ async function loadTodos(userId) {
         }
       });
 
+      // Todo item
       const li = document.createElement("li");
       li.className = "todo-item";
       li.appendChild(checkbox);
 
+      // Todo title
       const title = document.createElement("span");
       title.textContent = todoData.title;
       li.appendChild(title);
 
+      // Edit button
+      const editBtn = document.createElement("button");
+      editBtn.className = "edit-btn";
+      editBtn.type = "button";
+      editBtn.textContent = "Edit";
+
+      editBtn.addEventListener("click", () => {
+        editingTodoId = todoId;
+
+        todoInput.value = todoData.title;
+        addTodoBtn.textContent = "Save Changes";
+        cancelEditBtn.hidden = false;
+
+        todoInput.focus();
+      });
+
+      li.appendChild(editBtn);
+
+      // Delete button
       const deleteBtn = document.createElement("button");
       deleteBtn.className = "delete-btn";
+      deleteBtn.type = "button";
       deleteBtn.textContent = "Delete";
 
       deleteBtn.addEventListener("click", async () => {
         try {
+          if (editingTodoId === todoId) {
+            resetEditMode();
+          }
+
           await deleteDoc(doc(db, "users", userId, "todos", todoId));
+
           await loadTodos(userId);
         } catch (error) {
           console.error("Todo delete error:", error);
@@ -169,6 +237,6 @@ async function loadTodos(userId) {
     completedCount.textContent = completed;
     pendingCount.textContent = querySnapshot.size - completed;
   } catch (error) {
-    console.log("Error loading todos:", error);
+    console.error("Error loading todos:", error);
   }
 }
